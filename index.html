@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reembolso Hawk</title>
+<meta name="theme-color" content="#1C1747">
+<meta name="description" content="Solicite e acompanhe reembolsos da Hawk Transportes.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reembolso">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html,body{margin:0;height:100%;background:#1C1747;font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;top:env(safe-area-inset-top);width:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#EEEFF1;opacity:0;transition:opacity .3s}
+  #app.ok{opacity:1}
+  #abertura{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;transition:opacity .3s}
+  #abertura img{width:96px;height:96px;border-radius:22px}
+  #abertura b{font-size:20px}
+  #abertura small{color:#BFBBE0}
+  .gira{width:26px;height:26px;border:3px solid rgba(255,255,255,.25);border-top-color:#FF4D00;border-radius:50%;animation:g 1s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  #offline{display:none;color:#FFB59A;font-size:14px;text-align:center;padding:0 30px}
+  #dica{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fff;color:#1C1747;border-radius:16px;padding:14px 44px 14px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;display:none;z-index:5}
+  #dica b{color:#FF4D00}
+  #dica button{position:absolute;top:8px;right:8px;border:0;background:#EEEFF1;width:28px;height:28px;border-radius:50%;font-size:16px}
+  #instalar{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;display:none;border:0;background:#FF4D00;color:#fff;font-weight:800;font-size:15px;padding:12px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div id="abertura">
+  <img src="icon-192.png" alt="">
+  <b>Reembolso</b>
+  <small>Hawk Transportes</small>
+  <div class="gira" id="gira"></div>
+  <div id="offline">Sem internet. Conecte-se e abra o app de novo.</div>
+</div>
+<iframe id="app" title="Reembolso" allow="clipboard-write; camera"></iframe>
+<button id="instalar">Instalar app</button>
+<div id="dica"><button onclick="fecharDica()">×</button>
+  Para instalar no iPhone: toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.</div>
+<script>
+// Link do app da web (Apps Script). Ao trocar a implantação, mude só esta linha.
+const APP_URL = 'https://script.google.com/macros/s/AKfycbzknV8STDLML6gCP8zXbgVvcv3AADDIn_pge_O69hlOzy0-rkjfgQjuWZhh0f2l3vGE_Q/exec';
+
+const f = document.getElementById('app');
+const qs = location.search || '';
+f.src = APP_URL + qs;
+f.addEventListener('load', () => { f.classList.add('ok'); document.getElementById('abertura').style.opacity = 0; });
+setTimeout(() => { if (!navigator.onLine) { document.getElementById('gira').style.display = 'none'; document.getElementById('offline').style.display = 'block'; } }, 1500);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// Android/Chrome: botão "Instalar app"
+let pedido = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; document.getElementById('instalar').style.display = 'block'; });
+document.getElementById('instalar').onclick = async () => { if (!pedido) return; pedido.prompt(); await pedido.userChoice; pedido = null; document.getElementById('instalar').style.display = 'none'; };
+
+// iPhone: dica de "Adicionar à Tela de Início" (só no Safari, fora do app instalado, 1 vez por semana)
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const instalado = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const ult = Number(localStorage.getItem('dica_ios') || 0);
+if (ios && !instalado && Date.now() - ult > 7 * 864e5) setTimeout(() => document.getElementById('dica').style.display = 'block', 2500);
+function fecharDica(){ document.getElementById('dica').style.display = 'none'; localStorage.setItem('dica_ios', Date.now()); }
+</script>
+</body>
+</html>
